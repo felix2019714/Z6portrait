@@ -1,0 +1,44 @@
+Upstream ARM grid_validate: accepted Grid body and rejected 14 malformed bodies.
+Grid SHA256 e93275378ca15861085de968f233880b35afcfff7b732cbe1dcafd586f41ed0f
+PASS two poses, 21 unscaled marks, 8/7 battery, bracket gap, focus, VR, variable AF width and flash visibility 0xc3050000
+PASS i grid: 12 cells, both orientations. Fn1/Fn2: 5 positions and WB subrow. Unknown pages unchanged.
+PASS two poses, 21 unscaled marks, 8/7 battery, bracket gap, focus, VR, variable AF width and flash visibility 0xc3220580
+PASS i grid: 12 cells, both orientations. Fn1/Fn2: 5 positions and WB subrow. Unknown pages unchanged.
+SHA-256 OK | Z6RC / BRD3 | CRC16 DE9E OK | 16416 bytes
+0x100000: 202 pixel checks + 5 fallback checks OK
+PASS projected battery masks 0, 8, 57, 97, 100 in both poses
+PASS 173 ARM calls. Mock services only. No camera or loader test.
+SHA-256 OK | Z6RC / BRD3 | CRC16 DE9E OK | 16416 bytes
+0x100000: 202 pixel checks + 5 fallback checks OK
+0x330000: 202 pixel checks + 5 fallback checks OK
+PASS | ARM emulation with mock services only | No camera or loader tested
+0.3.6 regular PASS portrait submitted
+0.3.6 low PASS old fallback reproduced
+0.3.6 medium PASS old fallback reproduced
+0.3.6 opaque PASS old fallback reproduced
+0.3.6 dim PASS old fallback reproduced
+0.3.6 shaded_count PASS old fallback reproduced
+0.3.6 wide_header PASS old fallback reproduced
+0.3.9 regular PASS portrait submitted
+0.3.9 low PASS portrait submitted
+0.3.9 medium PASS portrait submitted
+0.3.9 opaque PASS portrait submitted
+0.3.9 dim PASS portrait submitted
+0.3.9 shaded_count PASS portrait submitted
+0.3.9 wide_header PASS portrait submitted
+PASS optional reader, descriptor, state, empty, orientation races and both return directions
+0.3.7 sparse overlay: stock output G71/G72 reproduced
+PASS two half-press bursts and release, direction 1
+PASS two half-press bursts and release, direction 2
+PASS sparse negatives, state and page gates, EVF and panel handoff
+ARM with simulated services only. No camera test.
+0.3.8 simulated stock fallback: continuous footer
+0.3.8 simulated stock fallback: alternate state
+0.3.8 simulated stock fallback: top residue + state
+PASS 0.3.9 held + release latch continuous footer 1
+PASS 0.3.9 held + release latch alternate state 1
+PASS 0.3.9 held + release latch top residue + state 1
+PASS 0.3.9 held + release latch continuous footer 2
+PASS 0.3.9 held + release latch alternate state 2
+PASS 0.3.9 held + release latch top residue + state 2
+PASS reader-only half signal, landscape, descriptor, menu, EVF, full flags, missing values and panel switch
