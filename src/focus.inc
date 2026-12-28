@@ -36,7 +36,7 @@ static PART(".tail") int strokes(const Canvas *c,Box a){
     }
     return 0;
 }
-static PART(".tail") int compact_header(const Canvas *c){
+static KEEP int compact_header(const Canvas *c){
     /* Even if some top pixels remain, two separate icon groups indicate
        the normal HUD. Do not use a stored rotation or a previous image. */
     static const uint8_t ids[]={0,7,3,8,20,6,1,5,10};
@@ -45,34 +45,16 @@ static PART(".tail") int compact_header(const Canvas *c){
         if(strokes(c,fields[ids[j]]) && ++n>=2)return 0;
     return 1;
 }
-static PART(".tail") U missing_detail(const Canvas *c){
+static KEEP U missing_detail(const Canvas *c){
     for(U j=17;j<=19;j++)if(!strokes(c,fields[j]))return j-14;
     if(strokes(c,fields[2])||strokes(c,fields[4])||strokes(c,fields[15]))return 0;
     return 6;
 }
-static PART(".layout") void focus_scale(const Canvas *c,Box a){
-    int end=0,start=a.b;
-    for(int y=a.t;y<a.b;y++)for(int x=a.l;x<a.r;x++){
-        U p=c->src[y*W+x];
-        if(!present(c,p)||colored(p)||(!(p&0xffffffu) && y>=416 &&
-           p==c->src[y*W+402] && p==c->src[y*W+92]))continue;
-        if(x+1>end)end=x+1;
-        if(y<start)start=y;
-    }
-    if(!end)return;
-    for(int y=start;y<a.b;y++)for(int x=a.l;x<end;x++){
-        U p=c->src[y*W+x];
-        if(!present(c,p)||colored(p)||(!(p&0xffffffu) && y>=416 &&
-           p==c->src[y*W+402] && p==c->src[y*W+92]))continue;
-        U k=index_at(c,472-end+x,a.y+y-start);
-        if(!present(c,c->dst[k]))c->dst[k]=p;
-    }
-}
 static int focus_hud(const Canvas *c){
     /* Only the observed fields are moved. Leave the AF cluster and all
      * other overlays where the camera originally put them. */
-    static const uint8_t active[]={2,4,14,15,17,18,19};
-    for(int k=0;k<W*H;k++)c->dst[k]=c->src[k];
+    static const uint8_t active[]={2,4,14,15,17,18,19,12,16};
+    base_hud(c);
     /* Some overlays carry a dark horizontal band through all the gaps.
        Clear only its verified flat fill, leaving AF points intact. */
     for(int y=416;y<H;y++){
@@ -82,19 +64,23 @@ static int focus_hud(const Canvas *c){
            row[92]!=shade || row[413]!=shade)continue;
         for(int x=0;x<W;x++)if(row[x]==shade)row[x]=c->blank;
     }
+    int hist=0;
     for(int pass=0;pass<2;pass++){
+        if(pass)hist=histogram(c,0);
         for(unsigned j=0;j<sizeof(active);j++){
             unsigned id=active[j];
             Box a=fields[id];
+            if((id==12 || id==16) && !strokes(c,a))continue;
+            if(id==14 && hist){a.l=676;a.y=268;}
             if(id==2){a.x=8;a.y=8;}
-            if(id==4){a.t=424;a.y=8;}
-            if(id==14)a.b=424;
+            if(id==4){a.t=EV_END;a.y=8;}
             if(!pass){
                 for(int y=a.t;y<a.b;y++)for(int x=a.l;x<a.r;x++)
                     if(id!=14 || !colored(c->src[y*W+x]))c->dst[y*W+x]=c->blank;
                 continue;
             }
-            if(id==14){focus_scale(c,a);continue;}
+            if(id==EV_SLOT){ev_scale(c,a,1);continue;}
+            if(c->af && (id>=18 || (id==17 && paired(c))))a.t=TRACK_END;
             Box detail=a;
             if(!bounds(c,&a,0))continue;
             /* A continuous footer shade is not part of the control. */

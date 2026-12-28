@@ -6,8 +6,8 @@ BASE=0xc3200000
 MASK,BAT,IMAGE,OWNER=0xc6000000,0xc5000000,0xc6001000,0xc7000000
 STATE,LOOK,SNAP,DRAW,DRAIN=0xc180ad88,0x10d327e4,0x101fbd86,0x10432350,0x10451b2e
 
-def reader(dev):
-    raw=(ROOT/'optional/BATDISP.BIN').read_bytes()
+def reader(dev,menu_only=False):
+    raw=(ROOT/('i-only' if menu_only else 'optional')/'BATDISP.BIN').read_bytes()
     verify(len(raw)==16416 and raw[32:36]==b'BRD3' and
           binascii.crc_hqx(raw[:20]+bytes(4)+raw[24:],0)==struct.unpack_from('<I',raw,20)[0],'reader')
     m=dev.m
@@ -44,8 +44,10 @@ def reader(dev):
     g=bytes({'.':0,'+':128,'#':255}[c] for x in '.+####+. +######+ ##+..+## ##....## ##...... ##...... ##..#### ##..#### ##....## ##+..+## +######+ .+####+.'.split() for c in x+'..')
     h=bytes([255,255,0,0,0,0,255,255,0,0])*5
     h=h+bytes([255]*8+[0,0])*2+h
+    bar=bytes([255]*8+[0,0])*2
+    letter=bar+bytes([0,0,0,255,255,0,0,0,0,0])*8+bar
     def expect(code):
-        prefix=h if code>=100 else g
+        prefix=letter if code>=200 else h if code>=100 else g
         code%=100
         events.clear()
         dev.call(callback-BASE,IMAGE)
@@ -54,7 +56,7 @@ def reader(dev):
         verify(icon[10:22,19:49].tobytes()==np.concatenate([np.frombuffer(x,np.uint8).reshape(12,10) for x in (prefix,font[code//10],font[code%10])],axis=1).tobytes(),('reader pixels',code))
     expect(0);owner=OWNER;expect(1)
     w(OWNER,1);w(OWNER+16,1);w(OWNER+8,BASE+4);expect(2)
-    w(OWNER+8,BASE);expect(4)
+    w(OWNER+8,BASE);expect(200 if menu_only else 4)
     return expect
 
 def cases():
@@ -89,7 +91,7 @@ def replay(old):
                 if d:
                     view=np.rot90(np.frombuffer(dev.m.mem_read(r.DEST,r.N),'<u4').reshape(480,720),1 if d==1 else -1)
                     verify(view[14,15]==pix[12,10],('mode orientation',name,d))
-        print('0.3.6' if old else '0.3.9',name,'PASS', 'portrait submitted' if expected or not old or name=='regular' else 'old fallback reproduced')
+        print('0.3.6' if old else '0.3.12',name,'PASS', 'portrait submitted' if expected or not old or name=='regular' else 'old fallback reproduced')
     if old:return
     for trigger in (r.WAIT,r.CLEAN):
         for d in (1,2):

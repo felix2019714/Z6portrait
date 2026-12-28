@@ -28,15 +28,17 @@ def build(tmp):
         for s in image.iter_sections():
             check(s['sh_type'] not in ('SHT_REL','SHT_RELA'),'relocation')
             if not s['sh_flags']&2: continue
-            check(s.name in ('.entry','.init','.api','.guide','.state','.layout','.report'),s.name)
+            check(s.name in ('.entry','.init','.nav','.api','.guide','.state','.layout','.report','.itrace'),s.name)
             off=s['sh_addr']
             check(off+s['sh_size']<=len(body),'overflow')
             print(s.name,hex(off),s['sh_size'])
-            if s.name not in ('.state','.report'): body[off:off+s['sh_size']]=s.data()
+            if s.name not in ('.state','.report','.itrace'): body[off:off+s['sh_size']]=s.data()
         check([symbols[x] for x in ['idle','init','guide_submit']]==[1,17,0x2c5d],'fixed entry')
         names='none none grid_text grid_boot grid_count none grid_view none none'.split()
         offsets=[symbols[x]-1 for x in names]
         check(all(0x1f10<=x<0x2c5c and not x%2 for x in offsets),'exports')
+    check(symbols['menu_note']==0x3ee8,'menu diagnostic placement')
+    struct.pack_into('<I',body,0x3eec,0x49333131)
     check(symbols['report']==0x3ef0,'status placement')
     struct.pack_into('<II',body,0x3ef8,0x37474450,0x3143525a)
     pair=0x45564e47
@@ -47,7 +49,7 @@ def build(tmp):
     (ROOT/'modules'/'Grid.BIN').write_bytes(data)
     print('Grid.BIN',len(data),'bytes')
     subprocess.run([sys.executable,ROOT/'src/numerals.py'],check=True)
-    for source,folder in [('battery.c','modules'),('diagnostic.c','optional')]:
+    for source,folder in [('battery.c','modules'),('diagnostic.c','optional'),('menu_reader.c','i-only')]:
         (ROOT/folder).mkdir(exist_ok=True)
         run('cc','-target','thumb-freestanding-eabi','-mcpu=cortex_a9-neon','-mthumb',
             '-mfloat-abi=soft','-ffreestanding','-fno-builtin','-fno-stack-protector',

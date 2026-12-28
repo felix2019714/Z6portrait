@@ -41,6 +41,8 @@ class Device:
         m.mem_write(base,body)
         m.mem_protect(base,0x3000,uc.UC_PROT_READ|uc.UC_PROT_EXEC)
         m.mem_map(0xc1f90000,4096,uc.UC_PROT_READ)
+        m.mem_map(0xc182d000,8192,uc.UC_PROT_READ)
+        m.mem_map(0xc2023000,4096,uc.UC_PROT_READ)
         m.mem_map(END,4096)
         m.mem_map(0x400000,4096)
         m.mem_map(DESC,4096,uc.UC_PROT_READ)

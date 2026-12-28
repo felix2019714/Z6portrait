@@ -47,7 +47,8 @@ __attribute__((section(".text.entry"))) static int render_battery(const uint32_t
        the dark pass. No changes to the original paint or transform. */
 #ifdef GRID_READER
     unsigned code=grid_state();
-    unsigned marker=code>=100?11:10;
+    unsigned marker=code>=200?12:code>=100?11:10;
+    if(code>=200)code-=100;
     if(code>=100)code-=100;
     unsigned count=2, tens=(code*205u)>>11;
     unsigned label[3]={marker,tens,code-10*tens};

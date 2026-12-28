@@ -2,7 +2,10 @@
  * Destinations use a 480x720 upright canvas. Signed x: right edge if negative.
  * Native size except 8/7 battery. No invented values or OCR. */
 typedef struct {int16_t l,t,r,b,x,y;} Box;
-enum {W=720,H=480};
+/* The EV minus crosses y=416 and the BT badge crosses y=424. Keep both with
+ * the scale on every HUD, including full photo and movie. Erasure still
+ * covers the old footer (including any continuous dark backdrop). */
+enum {W=720,H=480, EV_END=434, EV_SLOT=14};
 static const Box fields[]={
  /* Mode, flash, metering, AF area, count. Top positions set by header(). */
  {0,0,112,44,8,7}, {112,0,184,44,125,7},
@@ -13,18 +16,18 @@ static const Box fields[]={
  {274,0,346,44,286,60}, {577,0,665,44,8,113},
  {530,44,720,90,-472,602}, {490,0,577,44,8,602},
  {0,289,62,361,8,222}, {640,106,720,187,-472,113},
- {0,187,64,236,-461,180}, {642,198,720,416,-472,344},
+ {0,187,64,236,-461,180}, {642,198,720,EV_END,-472,344},
  /* battery, touch, bottom controls */
  {0,390,80,430,8,547}, {0,106,99,187,8,164},
  {115,416,262,480,8,654}, {262,416,395,480,164,654},
- {417,416,589,480,-472,654},
+ {395,416,589,480,-472,654},
  /* FX is separate from WB. */
  {665,0,720,44,110,113}
 };
 #define NF (sizeof(fields)/sizeof(fields[0]))
-typedef struct {const U *src; U *dst; U cw,blank;} Canvas;
+typedef struct {const U *src; U *dst; U cw,blank,af; Box *prompt;} Canvas;
 static inline int present(const Canvas *c,U p){
-    return (p>>24) && p!=c->blank;
+    return (p>>24) && p!=c->blank && p!=c->af;
 }
 static PART(".layout") U backdrop(const U *s){
     /* Only accept a repeated achromatic fill. Do not sample a single AF point. */
@@ -45,7 +48,7 @@ static inline U index_at(const Canvas *c,U u,U v){
 static inline int ink(U p){
     return (p>>24)>24 && ((p&0xff)>120 || ((p>>8)&255)>120 || ((p>>16)&255)>120);
 }
-static U samples(const U *s,U x,U y,U nx,U ny,U step){
+static KEEP U samples(const U *s,U x,U y,U nx,U ny,U step){
     U n=0;
     for(U j=0;j<ny;j+=step)for(U i=0;i<nx;i+=step)n+=ink(s[(j+y)*W+x+i]);
     return n;
@@ -54,7 +57,7 @@ static U bounds(const Canvas *c,Box *a,int bright){
     int l=a->r,r=a->l,t=a->b,b=a->t;
     for(int y=a->t;y<a->b;y++)for(int x=a->l;x<a->r;x++){
         U p=c->src[y*W+x];
-        if(bright ? !ink(p) : !present(c,p))continue;
+        if(bright ? (p==c->af || !ink(p)) : !present(c,p))continue;
         if(x<l)l=x;
         if(x>=r)r=x+1;
         if(y<t)t=y;
@@ -75,7 +78,10 @@ static PART(".layout") int blit(const Canvas *c,Box a,int opaque){
         const U *from=c->src+(a.t+y)*W+a.l;
         for(int x=0;x<w;x++){
             U p=from[x];
-            if(opaque||(present(c,p)&&!present(c,c->dst[to])))c->dst[to]=p;
+            /* In the right end of the meter, red peak bars can share
+               the AF colour. The native corner is at the opposite end. */
+            int peak=a.y==602 && a.t>=349 && a.b<=394 && a.l+x>=112;
+            if(opaque||((present(c,p)||(peak && p && p==c->af))&&!present(c,c->dst[to])))c->dst[to]=p;
             to+=c->cw?W:-W;
         }
     }
@@ -103,20 +109,25 @@ static int count_gap(const Canvas *c,Box *a,Box *left){
 /* Measure visible bounds, including the compacted bracket, before spacing.
  * Keep the count at the right edge, distribute remainder pixels uniformly.
  * Very wide flags go to their old secondary positions without shrinking. */
-static PART(".layout") int header(const Canvas *c){
+static const Box movie_still={592,416,720,480,-472,8};
+static PART(".layout") int header(const Canvas *c,int movie){
     static const uint8_t order[]={0,20,1,2,3,7,4};
     Box a[7],left;
     int n=0,width=0,lead=0;
     for(int i=0;i<7;i++){
-        Box item=fields[order[i]];
+        if(movie && order[i]==1)continue;
+        Box item=movie && order[i]==4?movie_still:fields[order[i]];
+        if(order[i]==4)item.t=EV_END;
+        /* Recording dot straddles x=112. Reserve the whole REC group. */
+        if(movie && order[i]==0)item.r=64;
         if(!bounds(c,&item,0))continue;
         /* A shaded counter can fill the complete 64-row slot. The old
          * centring formula then yielded y=-7, rejecting the entire HUD. */
-        if(item.b-item.t>50){
+        if(order[i]==4 || item.b-item.t>50 || (movie && item.b-item.t==44)){
             Box contrast=item;
             if(bounds(c,&contrast,1) && contrast.b-contrast.t<=50)item=contrast;
         }
-        if(order[i]==4)lead=count_gap(c,&item,&left);
+        if(!movie && order[i]==4)lead=count_gap(c,&item,&left);
         width+=item.r-item.l+((order[i]==4)?lead:0);
         a[n++]=item;
     }
@@ -174,26 +185,110 @@ static PART(".layout") int battery(const Canvas *c,Box a){
             if(fx>16*(w-1))fx=16*(w-1);
             int i=fx>>4,j=i+1<w?i+1:i;
             U p=mix16(mix16(r[i],r[j],fx&15),mix16(b[i],b[j],fx&15),fy&15);
+            if(c->af)p=r[i];
             if(present(c,p)&&!present(c,c->dst[to]))c->dst[to]=p;
             to+=c->cw?W:-W;
         }
     }
     return 1;
 }
+static inline int colored(U p);
+static inline int ev_shade(const Canvas *c,U p,int y){
+    if(y<416 || (p&0xffffffu))return 0;
+    const U *line=c->src+y*W;
+    return (p==line[402] && p==line[92]) ||
+           (p==line[642] && (p==line[719] || p==line[652]));
+}
+static KEEP int ev_pixel(const Canvas *c,U p,int y,int compact){
+    return present(c,p) && !(compact && colored(p)) && !ev_shade(c,p,y);
+}
+static PART(".layout") void ev_scale(const Canvas *c,Box a,int compact){
+    /* Shared with half-press. Suppress a flat footer shade while keeping
+       the EV strokes. Preserve the native colour of the full overlay. */
+    /* BT occupies the space left of the last EV ticks. Keep its tail
+       away from the count even if the EV scale is hidden. A histogram
+       ends above this area. Require actual detail across the old seam. */
+    Box bt={642,393,676,EV_END,-424,277};
+    int linked=samples(c->src,642,424,34,10,2)>=4 && bounds(c,&bt,1);
+    if(linked)blit(c,bt,0);
+    int end=0,start=a.b;
+    for(int y=a.t;y<a.b;y++)for(int x=a.l;x<a.r;x++){
+        U p=c->src[y*W+x];
+        if((linked && y>=393 && x<676) || !ev_pixel(c,p,y,compact))continue;
+        if(x+1>end)end=x+1;
+        if(y<start)start=y;
+    }
+    if(!end)return;
+    for(int y=start;y<a.b;y++)for(int x=a.l;x<end;x++){
+        U p=c->src[y*W+x];
+        if((linked && y>=393 && x<676) || !ev_pixel(c,p,y,compact))continue;
+        U k=index_at(c,472-end+x,a.y+y-start);
+        if(!present(c,c->dst[k]))c->dst[k]=p;
+    }
+}
+/* Both native tracking buttons share one baseline just above the
+ * shutter strip. Remember one box for this submission only. */
+enum { TRACK_SINGLE=316, TRACK_UPPER=176, TRACK_LOWER=528, TRACK_END=426 };
+static inline int paired(const Canvas *c){
+    return c->prompt->r && c->prompt->y!=TRACK_SINGLE;
+}
+static PART(".tail") void tracking_prompt(const Canvas *c){
+    Box *a=c->prompt;
+    if(samples(c->src,300,378,120,45,3)<20)return;
+    *a=(Box){294,362,426,TRACK_END,8,TRACK_SINGLE};
+    if(samples(c->src,205,378,77,45,3)<12)return;
+    /* Measure the upper edge on the OK side. Exit can touch the
+       histogram on the right. Both native outlines start on one row. */
+    Box left={184,362,350,TRACK_END,0,0};
+    if(!bounds(c,&left,1))return;
+    a->l=184;a->r=536;a->t=left.t;
+    a->y=TRACK_LOWER;
+}
+static PART(".layout") void base_hud(const Canvas *c){
+    for(int k=0;k<W*H;k++)c->dst[k]=c->src[k];
+    Box *a=c->prompt;
+    if(!a->r)return;
+    for(int y=a->t;y<a->b;y++)for(int x=a->l;x<a->r;x++)
+        c->dst[y*W+x]=c->blank;
+    if(!bounds(c,a,1)){a->r=0;return;}
+    if(paired(c)){
+        a->x=240-(a->r-a->l)/2;
+        if(a->y==TRACK_LOWER)a->y-=a->b-a->t;
+    }
+}
+/* Keep a single hint at its tested left anchor. A pair normally sits
+ * below the cursor, inside the lower corners. If a moving target, REC
+ * or a histogram uses that row, place both above, beside the touch icon. */
+static PART(".tail") void draw_prompt(const Canvas *c){
+    Box a=*c->prompt;
+    if(paired(c)){
+        for(int y=a.y;y<TRACK_LOWER && a.y!=TRACK_UPPER;y++)
+            for(int x=a.x-4;x<a.x+a.r-a.l+4;x++){
+                if(present(c,c->dst[index_at(c,x,y)])){
+                    a.y=TRACK_UPPER;
+                    break;
+                }
+            }
+        if(a.y==TRACK_UPPER && a.x<92)a.x=92;
+    }
+    blit(c,a,0);
+}
 static PART(".layout") int hud(const Canvas *c){
     const U *src=c->src;
     U *out=c->dst;
-    for(int k=0;k<W*H;k++)out[k]=src[k];
+    base_hud(c);
     for(U i=0;i<NF;i++){
         const Box *f=fields+i;
         for(int y=f->t;y<f->b;y++)for(int x=f->l;x<f->r;x++)
             out[y*W+x]=c->blank;
     }
-    if(!header(c))return 0;
+    if(!header(c,0))return 0;
     for(U i=5;i<20;i++){
         if(i==7)continue;
         Box a=fields[i];
-        if(!bounds(c,&a,0))continue;
+        if(i==EV_SLOT){ev_scale(c,a,0);continue;}
+        if(c->af && (i>=18 || (i==17 && paired(c))))a.t=TRACK_END;
+        if(!bounds(c,&a,i==19))continue;
         if(i==15){if(!battery(c,a))return 0;continue;}
         /* Native VR hand has no frame. When the icon is framed only trim
          * a verified enclosing stroke, not the curved shake marks. */
@@ -209,24 +304,63 @@ static PART(".layout") int hud(const Canvas *c){
     }
     return 1;
 }
-static int line(const U *s,U y){
-    for(U j=y-5;j<=y+5;j++){
-        U n=0;
-        for(int x=10;x<720;x+=20)n+=ink(s[j*W+x]);
-        if(n>=32)return 1;
+/* The native i panel uses 6 x 2 tiles, pitch 120 x 72. Its borders can
+ * be dimmer than the icons, or expressed in alpha only. Look for a thin
+ * line against both neighbouring sides, never an absolute brightness. */
+static inline int ridge(const U *p,int step){
+    return (*p>>24) && *p!=p[-step] && *p!=p[step];
+}
+static PART(".layout") int i_row(const U *s,int at){
+    int best=0,y0=0,thick=0;
+    for(int y=at-9;y<=at+9;y++){
+        int score=0;
+        for(int x=10;x<W;x+=20)score+=ridge(s+y*W+x,5*W);
+        if(score>=20 && ++thick>7)return 0;
+        if(score>best){best=score;y0=y;}
+    }
+    return best>=20?y0:0;
+}
+static PART(".layout") int i_columns(const U *s,int y){
+    int n=0;
+    for(int x=120;x<W;x+=120){
+        for(int j=x-5;j<=x+5;j++){
+            int score=0;
+            for(int v=10;v<138;v+=8)score+=ridge(s+(y+v)*W+j,6);
+            if(score>=10){n++;break;}
+        }
+    }
+    return n;
+}
+/* Nonempty tile interiors are independent evidence, including a selected
+ * cell whose background is bright and whose icon is dark. */
+static PART(".layout") int i_detail(const U *s,int left,int top,int w,int h){
+    int changes=0;
+    for(int y=top;y<top+h;y+=6){
+        const U *p=s+y*W+left;
+        for(int x=6;x<w;x+=6)if(p[x]!=p[x-6] && ++changes>=4)return 1;
     }
     return 0;
 }
-static int grid_page(const U *s){
-    if(samples(s,0,0,720,180,9)>6)return 0;
-    if(!line(s,352)||!line(s,280)||!line(s,424))return 0;
-    U n=0;
-    for(int x=120;x<720;x+=120)for(int i=x-4;i<=x+4;i++){
-        U m=0;
-        for(int y=290;y<420;y+=8)m+=ink(s[y*W+i]);
-        if(m>=14){n++;break;}
+static PART(".layout") int grid_page(const U *s,U dir){
+    int mid=i_row(s,352);
+    if(!mid)return 0;
+    int y=mid-72;
+    if(y>=278 && y<=282)y=280;
+    int top=i_row(s,y),bottom=i_row(s,y+144);
+    if(!top && !bottom){note(64+dir);return 0;}
+    int columns=i_columns(s,y);
+    if(columns<3){
+        note((top && bottom?70:66)+dir);
+        return 0;
     }
-    return n>=4 && samples(s,100,220,520,55,4)>8;
+    note(74+dir);
+    for(int j=0;j<2;j++){
+        int n=0;
+        for(int x=0;x<W;x+=120)n+=i_detail(s,x+6,y+10+72*j,108,54);
+        if(n<3)return 0;
+    }
+    if(!i_detail(s,96,y-56,528,51) && !i_detail(s,390,y+150,320,34))return 0;
+    return y;
 }
 static int dial_page(const U *s){
     /* Two dial overlays from the supplied photos. Require real title,
@@ -244,19 +378,57 @@ static PART(".layout") int centered(const Canvas *c,Box a,int mid,int y,int maxw
     a.x=mid-(a.r-a.l)/2;a.y=y;
     return blit(c,a,1);
 }
-static PART(".layout") int quick(const Canvas *c,int kind){
-    /* Keep native alpha of the unoccupied UI surface. Never sample the
-     * live sensor image or change the selected index / command mappings. */
-    U bg=c->src[60*W+90];
-    for(U k=0;k<W*H;k++)c->dst[k]=bg;
-    if(kind==2){
-        if(!centered(c,(Box){0,212,720,277,0,0},240,378,472))return 0;
+/* Ignore the uniform fill on each scanline. A full-width shadow must
+ * not cancel all 12 cells. Fit unusually long captions to 472 pixels. */
+static KEEP int i_caption(const Canvas *c,int left,int t,int b,int v){
+    int l=W,r=0,first=b,last=t;
+    for(int y=t;y<b;y++){
+        const U *p=c->src+y*W;
+        int n=0,start=W,end=0;
+        for(int x=left;x<W;x++)if(p[x]!=p[0]){
+            if(x<start)start=x;
+            end=x+1;n++;
+        }
+        if(!n || n>W-left-8)continue;
+        if(start<l)l=start;
+        if(end>r)r=end;
+        if(y<first)first=y;
+        last=y+1;
+    }
+    if(r<=l)return 1;
+    if(v+last-first>720)return 0;
+    int width=r-l;
+    if(width<=472)return blit(c,(Box){l,first,r,last,240-width/2,v},1);
+    for(int y=first;y<last;y++){
+        int x=l,carry=236;
+        for(int u=4;u<476;u++){
+            c->dst[index_at(c,u,v+y-first)]=c->src[y*W+x];
+            carry+=width;
+            while(carry>=472){carry-=472;x++;}
+        }
+    }
+    return 1;
+}
+static PART(".layout") int tiles(const Canvas *c,int kind){
         for(int i=0;i<12;i++){
-            int x=(i%6)*120,y=i<6?280:352;
+            int x=(i%6)*120,y=i<6?kind:kind+72;
             Box a={x,y,x+120,y+72,(i%4)*120,438+(i/4)*72};
             if(!blit(c,a,1))return 0;
         }
-        return centered(c,(Box){300,429,720,480,0,0},240,661,472);
+    return 1;
+}
+static PART(".layout") int quick(const Canvas *c,int kind){
+    /* Keep native alpha of the unoccupied UI surface. Never sample the
+     * live sensor image or change the selected index / command mappings. */
+    U bg=kind>3?c->blank:c->src[60*W+90];
+    for(U k=0;k<W*H;k++)c->dst[k]=bg;
+    if(kind>3){
+        /* Preserve native tile pixels/highlight. Title and key hints have
+           their own non-overlapping rows. Avoid sampling the grid border
+           into the title, which would make its bounds span 720 pixels. */
+        if(!i_caption(c,0,kind-62,kind-4,378))return 0;
+        if(!tiles(c,kind))return 0;
+        return i_caption(c,264,kind<270?418:kind+148,480,658);
     }
     /* Fn1 white balance or Fn2 Picture Control. Keep five slots centred
      * on the live selection. Remove spaces, not pixels. */

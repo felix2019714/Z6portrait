@@ -26,6 +26,7 @@ if __name__=='__main__':
 if __name__=='__main__':
     rows[10]=' '.join(x+'..' for x in '.+####+. +######+ ##+..+## ##....## ##...... ##...... ##..#### ##..#### ##....## ##+..+## +######+ .+####+.'.split())
     rows.append(' '.join(['##....##']*5+['########']*2+['##....##']*5))
+    rows.append(' '.join(['########']*2+['...##...']*8+['########']*2))
     Path(__file__).with_name('reader.h').write_text(
-        'static const uint8_t glyph[12][120]={'+chr(10)+
+        'static const uint8_t glyph[13][120]={'+chr(10)+
         (','+chr(10)).join('{'+','.join(map(str,m))+'}' for m in masks())+chr(10)+'};'+chr(10),encoding='ascii')
