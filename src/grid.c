@@ -119,20 +119,18 @@ static PART(".layout") void panel_note(void){
 /* Only a confirmed root palette may use the 4x3 layout. Values above
  * DETAIL are the source y coordinate of the root grid. */
 enum { NATIVE_PAGE=6, EMPTY_CHILD=7, CHILD=8, PICTURE=9, DETAIL=10 };
-/* The child layer can contain lists, preview strips, arrows and labels.
- * Sample both ends of each three pixels. This keeps their relative
- * positions and includes all four corners, independent of language. */
-static PART(".layout") int child_panel(const Canvas *c){
-    for(U i=0;i<W*H;i++)c->dst[i]=c->blank;
-    for(U v=0;v<320;v++){
-        const U *line=c->src+(v+((v+1)>>1))*W;
-        U to=index_at(c,0,200+v);
-        for(U u=0;u<480;u++){
-            c->dst[to]=line[u+((u+1)>>1)];
-            to+=c->cw?W:-W;
-        }
-    }
-    return 1;
+/* The loader publishes BATDISP's Thumb callback only after a successful
+ * load. Resolve each time, never keep a cross-module pointer in Grid. */
+typedef U (*PanelCall)(const Canvas*,U,U,U);
+static PART(".layout") U panel_call(const Canvas *c,U mode,U page){
+    U owner=((Call)0x10d32025)();
+    if((owner&3) || owner-0xc0000000u>0xfffffb8u)return 0;
+    const U *slot=(const U*)(owner+64);
+    U base=__atomic_load_n(slot,__ATOMIC_ACQUIRE)-0x81;
+    if((base&63) || base-0xc0000000u>0xfffc000u ||
+        READ(base)!=0x33445242 || READ(base+4)!=0x30334d49 ||
+        READ(base+8)!=0x50414e31 || READ(owner+64)!=base+0x81)return 0;
+    return ((PanelCall)(base+0x101))(c,mode,page,READ(0xc201e680));
 }
 static PART(".tail") int child_page(void){
     return (READ(0xc20235f4) || READ(0xc2023884)>>16) &&
@@ -282,7 +280,7 @@ static PART(".tail") void input_update(U which,U hud_active,U mode,U page,int dr
     }
     hud_bind(hud_active);
     menu_bind(mode<4 && (drawn || root_offset || !(page&1))?mode:0);
-    touch_bind(mode,page);
+    touch_bind(mode,page,drawn);
 }
 PART(".guide") void guide_submit(const U *s,U layer,U output,U sub){
     Image draw=(Image)0x104335c9;
@@ -334,7 +332,7 @@ PART(".guide") void guide_submit(const U *s,U layer,U output,U sub){
         if(shooting)c.af=af_border(&c);
         if(c.af)tracking_prompt(&c);
         int ready=which==INFO?info_panel(&c):which==MOVIE?movie_hud(&c):which==1?hud(&c):
-                  which==4?focus_hud(&c):which>=CHILD && which<=DETAIL?child_panel(&c):quick(&c,which);
+                  which==4?focus_hud(&c):which>=CHILD && which<=DETAIL?panel_call(&c,which,page):quick(&c,which);
         if(!ready){status(8,dir);goto done;}
 #ifdef NAV_PROBE
         if(which>DETAIL)menu_probe(&c,key,menu_slot(c.src,which));
@@ -352,7 +350,6 @@ PART(".guide") void guide_submit(const U *s,U layer,U output,U sub){
         }
         c.af=0;
         U again=scene(&c,dir,token);
-
         if(which>=CHILD && page!=page_key())goto done;
         if(again!=which || !same_lcd(token) || !matches(s,lcd)){
             status(5,dir);goto done;
@@ -363,7 +360,7 @@ PART(".guide") void guide_submit(const U *s,U layer,U output,U sub){
         hud_active=shooting;
         if(which==INFO)note(89);
         status(which==4?3:which==MOVIE?10:9,dir);
-        if(which>=CHILD && which!=DETAIL)mode=which==PICTURE?dir|12:which==CHILD?dir|4:dir;
+        if(which>=CHILD)mode=dir|(which==PICTURE?12:which==CHILD?4:which==DETAIL?20:0);
         __atomic_store_n(&active_lcd,which>=CHILD?2:1,__ATOMIC_RELEASE);
     }else{
         if(token!=REAR_ROOT)note(60);else if(!no_page())note(10);
@@ -379,7 +376,7 @@ pass:
         menu_bind(0);
         if(!__atomic_exchange_n(&busy,1,__ATOMIC_ACQUIRE)){
             hud_bind(0);
-            touch_bind(0,0);
+            touch_bind(0,0,0);
             __atomic_store_n(&busy,0,__ATOMIC_RELEASE);
         }
     }

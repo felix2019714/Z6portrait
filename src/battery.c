@@ -12,7 +12,7 @@ static uint32_t busy __attribute__((section(".module_data")));
 #endif
 
 /* Image worker descriptors have signed source and destination endpoints. */
-__attribute__((section(".text.entry"))) static int render_battery(const uint32_t *image)
+__attribute__((section(".text.entry"),noinline)) static int render_battery(const uint32_t *image)
 {
     const int16_t *xy = (const int16_t *)(image + 4);
     if (!image || *(volatile uint8_t *)0xC180AD88 != 2 ||
@@ -85,11 +85,7 @@ __attribute__((section(".text.entry"))) static int render_battery(const uint32_t
     return 1;
 }
 
-#include <stdint.h>
-
-
-
-static void draw(const uint32_t *image)
+__attribute__((section(".battery_draw"),noinline,used)) static void draw(const uint32_t *image)
 {
     if (!render_battery(image))
         ((void (*)(const uint32_t *))0x10432351)(image);
@@ -99,3 +95,5 @@ __attribute__((section(".text.start"))) uintptr_t battery_start(void)
 {
     return (uintptr_t)draw;
 }
+
+#include "panel.inc"

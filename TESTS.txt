@@ -1,8 +1,8 @@
-Z6portrait v0.3.29 | ARM emulation and host tests only. No physical camera.
-Grid.BIN SHA256 3a4957b3512e3b9614403fd63810e6dfc1e0b6ba89b9914e3ecaa60ba081a540
-Round 1: 28/28. Round 2: 28/28 in reverse submission order after identical rebuild.
-Synthetic LCD and RAM. Replayed v0.3.28 separately: stale i state scaled the live HUD into the 480x320 child area.
-Final round details follow.
+Z6portrait v0.3.30 | ARM simulation and offline checks only
+5bc27f385348c4efad8ee59411fb6f425cbf76f27e2db4ca315ea349ffb89fd6  modules/BATDISP.BIN
+a6e2eb023b85622482be22c21d3ca2d4871ab07e8ae5087660a2f9ab7ed42a4f  modules/Grid.BIN
+349733617d10382bd50eaa33e2d328b75cbdd47a1c824b115a721342ec9d0c8a  optional/BATDISP.BIN
+f1a66989f95b49d5b71d9627cc3751d4a8065924a66e7d28acce9f7fdbdaef2d  i-only/BATDISP.BIN
 
 [shutter_return]
 PASS i shutter return, held/released/full, compact, repeated, menu keys, HUD touch, output handoff, page 1 item 9 grip 1
@@ -22,16 +22,16 @@ PASS i shutter return, held/released/full, compact, repeated, menu keys, HUD tou
 Upstream ARM grid_validate: accepted Grid body and rejected 14 malformed bodies.
 
 [run]
-Grid SHA256 3a4957b3512e3b9614403fd63810e6dfc1e0b6ba89b9914e3ecaa60ba081a540
+Grid SHA256 a6e2eb023b85622482be22c21d3ca2d4871ab07e8ae5087660a2f9ab7ed42a4f
 PASS two poses, 21 unscaled marks, 8/7 battery, bracket gap, focus, VR, variable AF width and flash visibility 0xc3050000
 PASS i grid: 12 cells, both orientations. Fn1/Fn2: 5 positions and WB subrow. Unknown pages unchanged.
 PASS two poses, 21 unscaled marks, 8/7 battery, bracket gap, focus, VR, variable AF width and flash visibility 0xc3220580
 PASS i grid: 12 cells, both orientations. Fn1/Fn2: 5 positions and WB subrow. Unknown pages unchanged.
-SHA-256 OK | Z6RC / BRD3 | CRC16 DE9E OK | 16416 bytes
+SHA-256 OK | Z6RC / BRD3 | CRC16 D2DA OK | 16416 bytes
 0x100000: 202 pixel checks + 5 fallback checks OK
 PASS projected battery masks 0, 8, 57, 97, 100 in both poses
 PASS 177 ARM calls. Mock services only. No camera or loader test.
-SHA-256 OK | Z6RC / BRD3 | CRC16 DE9E OK | 16416 bytes
+SHA-256 OK | Z6RC / BRD3 | CRC16 D2DA OK | 16416 bytes
 0x100000: 202 pixel checks + 5 fallback checks OK
 0x330000: 202 pixel checks + 5 fallback checks OK
 PASS | ARM emulation with mock services only | No camera or loader tested
@@ -196,7 +196,7 @@ PASS Picture Control, native hit edges and centres, 37 simulated controls, singl
 PASS Picture Control, native hit edges and centres, 37 simulated controls, single/flat previews, both grips, landscape and return, style 0xc187ec4c
 
 [battery]
-SHA-256 OK | Z6RC / BRD3 | CRC16 DE9E OK | 16416 bytes
+SHA-256 OK | Z6RC / BRD3 | CRC16 D2DA OK | 16416 bytes
 0x100000: 202 pixel checks + 5 fallback checks OK
 0x330000: 202 pixel checks + 5 fallback checks OK
 PASS | ARM emulation with mock services only | No camera or loader tested
@@ -238,3 +238,23 @@ PASS upright i WB, native selector, slots 1/6/12, page 0 grip 1
 PASS upright i WB, native selector, slots 1/6/12, page 0 grip 2
 PASS upright i WB, native selector, slots 1/6/12, page 2 grip 1
 PASS upright i WB, native selector, slots 1/6/12, page 2 grip 2
+
+[large_menu]
+PASS native dispatch, repeat, buttons, pixels, touch edges, restore | root/page/count/grip 1 33 5 1
+PASS native dispatch, repeat, buttons, pixels, touch edges, restore | root/page/count/grip 1 33 5 2
+PASS native dispatch, repeat, buttons, pixels, touch edges, restore | root/page/count/grip 2 35 4 1
+PASS native dispatch, repeat, buttons, pixels, touch edges, restore | root/page/count/grip 2 35 4 2
+PASS native dispatch, repeat, buttons, pixels, touch edges, restore | root/page/count/grip 0 22 5 1
+PASS native dispatch, repeat, buttons, pixels, touch edges, restore | root/page/count/grip 0 22 5 2
+PASS native dispatch, repeat, buttons, pixels, touch edges, restore | root/page/count/grip 1 5 14 1
+PASS native dispatch, repeat, buttons, pixels, touch edges, restore | root/page/count/grip 1 5 14 2
+PASS native dispatch, repeat, buttons, pixels, touch edges, restore | root/page/count/grip 1 6 6 1
+PASS native dispatch, repeat, buttons, pixels, touch edges, restore | root/page/count/grip 1 6 6 2
+PASS native dispatch, repeat, buttons, pixels, touch edges, restore | root/page/count/grip 2 53 8 1
+PASS native dispatch, repeat, buttons, pixels, touch edges, restore | root/page/count/grip 2 53 8 2
+PASS native dispatch, repeat, buttons, pixels, touch edges, restore | root/page/count/grip 1 3 3 1
+PASS native dispatch, repeat, buttons, pixels, touch edges, restore | root/page/count/grip 1 3 3 2
+PASS native dispatch, repeat, buttons, pixels, touch edges, restore | root/page/count/grip 1 12 2 1
+PASS native dispatch, repeat, buttons, pixels, touch edges, restore | root/page/count/grip 1 12 2 2
+PASS native dispatch, repeat, buttons, pixels, touch edges, restore | root/page/count/grip 1 13 6 1
+PASS native dispatch, repeat, buttons, pixels, touch edges, restore | root/page/count/grip 1 13 6 2

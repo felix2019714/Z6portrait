@@ -59,12 +59,14 @@ def build(tmp):
         with elf.open('rb') as f:
             image=ELFFile(f)
             check(image['e_entry']==65,'battery entry')
+            sym={s.name:s['st_value'] for s in image.get_section_by_name('.symtab').iter_symbols()}
+            check(sym['draw']==0x81 and sym['panel_api']==0x101,'paired panel entry')
             for s in image.iter_sections():
                 check(s['sh_type'] not in ('SHT_REL','SHT_RELA'),'battery relocation')
                 if s['sh_flags']&2: check(s.name=='.module' and s['sh_addr']==64,'battery section')
             code=image.get_section_by_name('.module').data()
         body=bytearray(16384)
-        body[:4]=b'BRD3'
+        body[:12]=b'BRD3IM301NAP'
         body[64:64+len(code)]=code
         data=bytearray(struct.pack('<8I',0x4352365a,2,0x03800600,64,len(body),0,0,0))+body
         struct.pack_into('<I',data,20,binascii.crc_hqx(data,0))

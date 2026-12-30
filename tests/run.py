@@ -54,6 +54,16 @@ class Device:
         for addr in services:
             m.mem_write(addr,bytes.fromhex('1eff2fe1') if addr==CLEAN else bytes.fromhex('7047'))
             m.hook_add(uc.UC_HOOK_CODE,self.host,begin=addr,end=addr)
+        # Model the published, aligned BATDISP and the matching C3.80
+        # LIVE_MOUNT result. No UI callbacks run during publication.
+        self.companion=0xc5600000
+        self.mount=0xc5610000
+        m.mem_map(self.companion,0x4000)
+        m.mem_write(self.companion,(ROOT/'modules/BATDISP.BIN').read_bytes()[32:])
+        m.mem_map(self.mount,4096)
+        m.mem_write(self.mount+64,struct.pack('<I',self.companion+0x81))
+        m.mem_map(0x10d32000,4096,uc.UC_PROT_READ|uc.UC_PROT_EXEC)
+        m.mem_write(0x10d32024,bytes.fromhex('00487047')+struct.pack('<I',self.mount))
         self.alloc=DEST-37
         self.direction=0
         self.switch=None

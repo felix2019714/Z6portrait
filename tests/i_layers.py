@@ -53,8 +53,14 @@ def test(video, d):
 
     def check_child(panel):
         v = read(dev, d, panel, layer)
-        expected = panel[np.arange(480) % 3 != 1][:, np.arange(720) % 3 != 1]
-        verify(np.array_equal(v[200:520], expected), ('child pixels', video, d, get(PAGE)))
+        if get(PAGE) & 255 == 5:
+            # File-quality page now fills the width with its five columns.
+            ys = 198 + (np.arange(176)*5+2)//4
+            xs = 60 + (np.arange(480)*5+2)//4
+            verify(np.array_equal(v[346:522], panel[np.ix_(ys,xs)]), 'file-page pixels')
+        else:
+            expected = panel[np.arange(480) % 3 != 1][:, np.arange(720) % 3 != 1]
+            verify(np.array_equal(v[200:520], expected), ('child pixels', video, d, get(PAGE)))
         verify(get(SLOT) == ORIGINAL, 'stale root callback on child')
 
     root()

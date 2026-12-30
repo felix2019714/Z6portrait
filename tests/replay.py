@@ -14,7 +14,7 @@ def reader(dev,menu_only=False):
     m.mem_map(BAT,16384)
     m.mem_write(BAT,raw[32:])
     for addr in {a&~4095 for a in (STATE,LOOK,SNAP,DRAW,DRAIN,MASK,IMAGE,OWNER)}:
-        m.mem_map(addr,4096,uc.UC_PROT_READ|uc.UC_PROT_EXEC)
+        if addr!=0x10d32000:m.mem_map(addr,4096,uc.UC_PROT_READ|uc.UC_PROT_EXEC)
     def w(a,v):m.mem_write(a,struct.pack('<I',v))
     w(STATE,2)
     desc=bytearray(88)

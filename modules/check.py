@@ -1,4 +1,4 @@
-"""Offline check for the PortraitLab 0.2 BATDISP file only.
+"""Offline check for the Z6portrait v0.3.30 BATDISP file only.
 Python 3.10+, unicorn==2.1.4. No camera access or firmware needed.
 """
 from pathlib import Path
@@ -8,7 +8,7 @@ import binascii
 import unicorn as uc
 from unicorn.arm_const import UC_ARM_REG_PC, UC_ARM_REG_LR, UC_ARM_REG_R0, UC_ARM_REG_SP
 
-EXPECTED = '34ac609b4f25a41ad3c054310fcdb3cf000fa52fbac4d57bb2c7b50eb7ae0e24'
+EXPECTED = '5bc27f385348c4efad8ee59411fb6f425cbf76f27e2db4ca315ea349ffb89fd6'
 SNAP, DRAW, DRAIN = 0x101fbd86, 0x10432350, 0x10451b2e
 STATE = 0xc180ad88
 MASK, DESC, END = 0xc0100000, 0xc0101000, 0x600000
