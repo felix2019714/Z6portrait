@@ -41,8 +41,9 @@ class Device:
         m.mem_write(base,body)
         m.mem_protect(base,0x3000,uc.UC_PROT_READ|uc.UC_PROT_EXEC)
         m.mem_map(0xc1f90000,4096,uc.UC_PROT_READ)
+        m.mem_map(0xc1827000,8192,uc.UC_PROT_READ)
         m.mem_map(0xc182d000,8192,uc.UC_PROT_READ)
-        m.mem_map(0xc2023000,4096,uc.UC_PROT_READ)
+        m.mem_map(0xc2022000,8192,uc.UC_PROT_READ)
         m.mem_map(END,4096)
         m.mem_map(0x400000,4096)
         m.mem_map(DESC,4096,uc.UC_PROT_READ)
@@ -128,6 +129,23 @@ def fixture():
 def put32(dev,a,v):
     dev.m.mem_write(a,struct.pack('<I',v))
 
+def root_menu(dev,video=False):
+    """Model a confirmed root palette, including its navigation table."""
+    m=dev.m
+    if not getattr(dev,'has_table',False):
+        dev.has_table=True
+        m.mem_protect(0xc182d000,4096,uc.UC_PROT_READ|uc.UC_PROT_WRITE)
+        for addr in (0x1046c000,0x103e0000):m.mem_map(addr,4096,uc.UC_PROT_READ)
+        for a,words in [(0x1046cc1c,[0x780a49e9,0xeb011d09]),(0x1046cd74,[0x41fce92d,0x46074c93]),
+                        (0x103e0a28,[0x4cc041fc,0x26004605]),(0xc182dfac,[0x1046cd75,1,0x1046cdeb])]:
+            for k,value in enumerate(words):put32(dev,a+4*k,value)
+    put32(dev,0xc2023884,(12<<16)|(1-video))
+    put32(dev,0xc20235f4,12)
+
+def clear_menu(dev):
+    put32(dev,0xc2023884,0)
+    put32(dev,0xc20235f4,0)
+
 def suite():
     raw=(ROOT/'modules/Grid.BIN').read_bytes()
     print('Grid SHA256',hashlib.sha256(raw).hexdigest())
@@ -196,6 +214,8 @@ def suite():
         for unknown in (np.zeros_like(f),np.full_like(f,0xffffffff)):
             dev.frame(modified=False,pixels=unknown.tobytes())
         for d in [1,2]:
+            put32(dev,0xc0410008,1)
+            root_menu(dev)
             grid=np.zeros_like(f)
             grid[230:266,280:433]=0xffffffff
             for y in [280,352,424]:grid[y:y+2,:]=0xffcccccc
@@ -209,6 +229,8 @@ def suite():
                 x,y=i%6*120,280+i//6*72
                 u,j=i%4*120,438+i//4*72
                 verify(np.array_equal(v[j:j+72,u:u+120],grid[y:y+72,x:x+120]),'i tile order or size')
+            clear_menu(dev)
+            dev.frame(d,False,pixels=grid.tobytes())
             grid[350:358]=0
             dev.frame(d,False,pixels=grid.tobytes())
             for wb in (False,True):

@@ -26,10 +26,11 @@ def test(legacy):
             r.put32(d,0xc1f90df8,0)
             i.enter(d)
             if success:
+                if not legacy:r.root_menu(d,True)
                 d.frame(1,pixels=i.menu(4,280,0xff999999).tobytes())
             else:
                 d.frame(1,False,pixels=bytes(r.N))
-            code=291 if success else (261 if mode else 150)
+            code=(291 if legacy else 295) if success else (261 if mode else 150)
             expect(code)
             d.set_live()
             d.frame(1,pixels=p)

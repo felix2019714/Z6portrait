@@ -1,5 +1,28 @@
+Z6portrait v0.3.29 | ARM emulation and host tests only. No physical camera.
+Grid.BIN SHA256 3a4957b3512e3b9614403fd63810e6dfc1e0b6ba89b9914e3ecaa60ba081a540
+Round 1: 28/28. Round 2: 28/28 in reverse submission order after identical rebuild.
+Synthetic LCD and RAM. Replayed v0.3.28 separately: stale i state scaled the live HUD into the 480x320 child area.
+Final round details follow.
+
+[shutter_return]
+PASS i shutter return, held/released/full, compact, repeated, menu keys, HUD touch, output handoff, page 1 item 9 grip 1
+PASS i shutter return, held/released/full, compact, repeated, menu keys, HUD touch, output handoff, page 1 item 9 grip 2
+PASS i shutter return, held/released/full, compact, repeated, menu keys, HUD touch, output handoff, page 1 item 8 grip 1
+PASS i shutter return, held/released/full, compact, repeated, menu keys, HUD touch, output handoff, page 1 item 8 grip 2
+PASS i shutter return, held/released/full, compact, repeated, menu keys, HUD touch, output handoff, page 2 item 5 grip 1
+PASS i shutter return, held/released/full, compact, repeated, menu keys, HUD touch, output handoff, page 2 item 5 grip 2
+PASS i shutter return, held/released/full, compact, repeated, menu keys, HUD touch, output handoff, page 0 item 8 grip 1
+PASS i shutter return, held/released/full, compact, repeated, menu keys, HUD touch, output handoff, page 0 item 8 grip 2
+PASS i shutter return, held/released/full, compact, repeated, menu keys, HUD touch, output handoff, page 0 item 9 grip 1
+PASS i shutter return, held/released/full, compact, repeated, menu keys, HUD touch, output handoff, page 0 item 9 grip 2
+PASS i shutter return, held/released/full, compact, repeated, menu keys, HUD touch, output handoff, page 2 item 6 grip 1
+PASS i shutter return, held/released/full, compact, repeated, menu keys, HUD touch, output handoff, page 2 item 6 grip 2
+
+[validate]
 Upstream ARM grid_validate: accepted Grid body and rejected 14 malformed bodies.
-Grid SHA256 a19fa1a01ace3e648ec5294437bfa5146baffbea14d0af88af62e591a8190ac5
+
+[run]
+Grid SHA256 3a4957b3512e3b9614403fd63810e6dfc1e0b6ba89b9914e3ecaa60ba081a540
 PASS two poses, 21 unscaled marks, 8/7 battery, bracket gap, focus, VR, variable AF width and flash visibility 0xc3050000
 PASS i grid: 12 cells, both orientations. Fn1/Fn2: 5 positions and WB subrow. Unknown pages unchanged.
 PASS two poses, 21 unscaled marks, 8/7 battery, bracket gap, focus, VR, variable AF width and flash visibility 0xc3220580
@@ -7,11 +30,13 @@ PASS i grid: 12 cells, both orientations. Fn1/Fn2: 5 positions and WB subrow. Un
 SHA-256 OK | Z6RC / BRD3 | CRC16 DE9E OK | 16416 bytes
 0x100000: 202 pixel checks + 5 fallback checks OK
 PASS projected battery masks 0, 8, 57, 97, 100 in both poses
-PASS 173 ARM calls. Mock services only. No camera or loader test.
+PASS 177 ARM calls. Mock services only. No camera or loader test.
 SHA-256 OK | Z6RC / BRD3 | CRC16 DE9E OK | 16416 bytes
 0x100000: 202 pixel checks + 5 fallback checks OK
 0x330000: 202 pixel checks + 5 fallback checks OK
 PASS | ARM emulation with mock services only | No camera or loader tested
+
+[replay]
 0.3.12 regular PASS portrait submitted
 0.3.12 low PASS portrait submitted
 0.3.12 medium PASS portrait submitted
@@ -20,6 +45,8 @@ PASS | ARM emulation with mock services only | No camera or loader tested
 0.3.12 shaded_count PASS portrait submitted
 0.3.12 wide_header PASS portrait submitted
 PASS optional reader, descriptor, state, empty, orientation races and both return directions
+
+[focus]
 PASS two half-press bursts and release, direction 1
 PASS two half-press bursts and release, direction 2
 PASS sparse negatives, state and page gates, EVF and panel handoff
@@ -31,31 +58,47 @@ PASS 0.3.12 held + release latch continuous footer 2
 PASS 0.3.12 held + release latch alternate state 2
 PASS 0.3.12 held + release latch top residue + state 2
 PASS reader-only half signal, landscape, descriptor, menu, EVF, full flags, missing values and panel switch
+
+[movie]
 PASS movie standby / REC / changing time and stereo levels / mute / stop / photo 1
 PASS movie standby / REC / changing time and stereo levels / mute / stop / photo 2
 PASS movie shaded bars, EVF passthrough, LCD handoff. ARM emulation only.
+
+[imenu]
 PASS i menu: all 12 selections, photo and movie, shifted/dim/alpha-only borders, title, footer, return and reader 1
 PASS i menu: all 12 selections, photo and movie, shifted/dim/alpha-only borders, title, footer, return and reader 2
 PASS i diagnostic retention, noise, empty table, missing columns, output change, landscape and EVF
+
+[menu_reader]
 PASS general page only H94, H50, return, H94
 PASS general menu submitted H94, H50, return, H94
 PASS menu-only page only H94, H50, return, H94
 PASS menu-only menu submitted H94, H50, return, H94
+
+[menu_gates]
 PASS early panel gates, output handoff, menu-first recognition, retained I codes
+
+[menu_context]
 PASS i menu, 12 highlights, return, contexts null/alternate, video False direction 1
 PASS i menu, 12 highlights, return, contexts null/alternate, video False direction 2
 PASS i menu, 12 highlights, return, contexts null/alternate, video True direction 1
 PASS i menu, 12 highlights, return, contexts null/alternate, video True direction 2
 PASS wrong channels, token changes during wait/clean, invalid selectors, source, event, descriptor, launch, landscape and non-menu frames
+
+[nav_probe]
 PASS 4x3, all slots and key masks, no K/S patch, input unchanged, pose 1
 PASS 4x3, all slots and key masks, no K/S patch, input unchanged, pose 2
-PASS complete i menu pixel match against v0.3.13
+
+[nav_model]
 PASS offline 4x3 target model, 96 pose/slot/key pairs, reverse movement and invalid states.
-Reproduced 0.3.14: EV toggle changed 4016 header pixels
+
+[exposure]
 PASS header stable, EV minus intact, off/on/off, shaded and clear, movie False pose 1
 PASS header stable, EV minus intact, off/on/off, shaded and clear, movie False pose 2
 PASS header stable, EV minus intact, off/on/off, shaded and clear, movie True pose 1
 PASS header stable, EV minus intact, off/on/off, shaded and clear, movie True pose 2
+
+[disp]
 PASS DISP minimal, histogram, level, EV, i/touch, portrait and landscape, video False grip 1
 PASS DISP minimal, histogram, level, EV, i/touch, portrait and landscape, video True grip 1
 PASS DISP info dark, transparent, graded, no dividers, auxiliary LCD, wrong channels, partial pages, grip 1
@@ -64,15 +107,15 @@ PASS DISP minimal, histogram, level, EV, i/touch, portrait and landscape, video 
 PASS DISP minimal, histogram, level, EV, i/touch, portrait and landscape, video True grip 2
 PASS DISP info dark, transparent, graded, no dividers, auxiliary LCD, wrong channels, partial pages, grip 2
 PASS DISP photo information, mode/time/F/ISO/count/EV and 12 native cells, grip 2
-PASS photo grip 1 48 native button handlers, cursor, custom item confirmation lookup, mock repaint, edge/repeat, skip, dial route, release and ownership
-PASS photo grip 2 48 native button handlers, cursor, custom item confirmation lookup, mock repaint, edge/repeat, skip, dial route, release and ownership
-PASS video i empty primary and descriptor after overlay, input, selector and grip release 1
-PASS video i cold entry, null root, secondary layer, missing separator, shifted grid, 4x3 and first key 1
-PASS video grip 1 48 native button handlers, cursor, custom item confirmation lookup, mock repaint, edge/repeat, skip, dial route, release and ownership
-PASS video i empty primary and descriptor after overlay, input, selector and grip release 2
-PASS video i cold entry, null root, secondary layer, missing separator, shifted grid, 4x3 and first key 2
-PASS video grip 2 48 native button handlers, cursor, custom item confirmation lookup, mock repaint, edge/repeat, skip, dial route, release and ownership
-Reproduced v0.3.17 split bias and header displacement when BT crosses row 424
+
+[auto_af]
+PASS four AF corners, no debris, subject retained, exit and partial input, movie False pose 1
+PASS four AF corners, no debris, subject retained, exit and partial input, movie False pose 2
+PASS four AF corners, no debris, subject retained, exit and partial input, movie True pose 1
+PASS four AF corners, no debris, subject retained, exit and partial input, movie True pose 2
+PASS compact photo AF / both grips
+
+[icons]
 PASS intact icons, steady header through BT off/on/off photo 1
 PASS intact icons, steady header through BT off/on/off compact 1
 PASS intact icons, steady header through BT off/on/off film 1
@@ -87,13 +130,111 @@ PASS intact icons, steady header through BT off/on/off hist 2
 PASS intact icons, steady header through BT off/on/off film_hist 2
 PASS auto-area + OK + BT with bias 2
 PASS auto-area + OK + BT with REC and stereo 2
-PASS four AF corners, no debris, subject retained, exit and partial input, movie False pose 1
-PASS four AF corners, no debris, subject retained, exit and partial input, movie False pose 2
-PASS four AF corners, no debris, subject retained, exit and partial input, movie True pose 1
-PASS four AF corners, no debris, subject retained, exit and partial input, movie True pose 2
-PASS compact photo AF / both grips
-Reproduced 0.3.18 fragments on both sides and above shutter
+
+[tracking]
 PASS tracking OK / Exit, single, no residue, target, header, shutter, DISP, landscape, video False grip 1
 PASS tracking OK / Exit, single, no residue, target, header, shutter, DISP, landscape, video True grip 1
 PASS tracking OK / Exit, single, no residue, target, header, shutter, DISP, landscape, video False grip 2
 PASS tracking OK / Exit, single, no residue, target, header, shutter, DISP, landscape, video True grip 2
+
+[submenu]
+PASS 480x320 portrait filmstrip/list/grid, native keys, stale/empty frames, auxiliary, late page change, return, landscape, video 0 grip 1
+PASS 480x320 portrait filmstrip/list/grid, native keys, stale/empty frames, auxiliary, late page change, return, landscape, video 0 grip 2
+PASS 480x320 portrait filmstrip/list/grid, native keys, stale/empty frames, auxiliary, late page change, return, landscape, video 1 grip 1
+PASS 480x320 portrait filmstrip/list/grid, native keys, stale/empty frames, auxiliary, late page change, return, landscape, video 1 grip 2
+
+[nav_native]
+PASS photo page 1 grip 1 48 native button handlers, cursor, custom item confirmation lookup, mock repaint, edge/repeat, skip, dial route, release and ownership
+PASS photo page 1 grip 2 48 native button handlers, cursor, custom item confirmation lookup, mock repaint, edge/repeat, skip, dial route, release and ownership
+PASS video i empty primary and descriptor after overlay, input, selector and grip release 1
+PASS video i cold entry, null root, secondary layer, missing separator, shifted grid, 4x3 and first key 1
+PASS page 0 grip 1 48 native button handlers, cursor, custom item confirmation lookup, mock repaint, edge/repeat, skip, dial route, release and ownership
+PASS video i empty primary and descriptor after overlay, input, selector and grip release 2
+PASS video i cold entry, null root, secondary layer, missing separator, shifted grid, 4x3 and first key 2
+PASS page 0 grip 2 48 native button handlers, cursor, custom item confirmation lookup, mock repaint, edge/repeat, skip, dial route, release and ownership
+PASS video i empty primary and descriptor after overlay, input, selector and grip release 1
+PASS video i cold entry, null root, secondary layer, missing separator, shifted grid, 4x3 and first key 1
+PASS page 2 selector change before key, blank passes, transient descriptor and release 1
+PASS video page 2 grip 1 48 native button handlers, cursor, custom item confirmation lookup, mock repaint, edge/repeat, skip, dial route, release and ownership
+PASS video i empty primary and descriptor after overlay, input, selector and grip release 2
+PASS video i cold entry, null root, secondary layer, missing separator, shifted grid, 4x3 and first key 2
+PASS page 2 selector change before key, blank passes, transient descriptor and release 2
+PASS video page 2 grip 2 48 native button handlers, cursor, custom item confirmation lookup, mock repaint, edge/repeat, skip, dial route, release and ownership
+
+[touch_native]
+PASS native pool, 1200+140 slots, palette construction and landscape hit order 0
+PASS both grips, stale Picture Control mirror, rebuilt grid on blank primary, late navigation and release 0
+PASS photo both grips, 12 centres and all corners, outside, rebuild, restore, negative guards
+PASS three native child widgets and indices, edges, gaps, disabled, stale page, blank movie layer, partial rebuild, EVF, parent/landscape restore 0
+PASS native pool, 1200+140 slots, palette construction and landscape hit order 1
+PASS both grips, stale Picture Control mirror, rebuilt grid on blank primary, late navigation and release 1
+PASS movie both grips, 12 centres and all corners, outside, rebuild, restore, negative guards
+PASS three native child widgets and indices, edges, gaps, disabled, stale page, blank movie layer, partial rebuild, EVF, parent/landscape restore 1
+PASS native pool, 1200+140 slots, palette construction and landscape hit order 1
+PASS both grips, stale Picture Control mirror, rebuilt grid on blank primary, late navigation and release 1
+PASS movie both grips, 12 centres and all corners, outside, rebuild, restore, negative guards
+PASS three native child widgets and indices, edges, gaps, disabled, stale page, blank movie layer, partial rebuild, EVF, parent/landscape restore 1
+PASS video page 2 native grid and child hit checks
+
+[hud_touch]
+PASS native LCD icon setup, callbacks and padding, movie 0
+PASS live-view touch and i native hits, both grips, edges, rebuild, blank layers, menu handoff, disabled, foreign callback, restore, movie 0
+PASS native LCD icon setup, callbacks and padding, movie 1
+PASS live-view touch and i native hits, both grips, edges, rebuild, blank layers, menu handoff, disabled, foreign callback, restore, movie 1
+
+[i_layers]
+PASS early grid, split labels, zero-depth i overlay, padding, blank layers, list, cleared descriptor, item 9 strip and return, video 0 grip 1
+PASS early grid, split labels, zero-depth i overlay, padding, blank layers, list, cleared descriptor, item 9 strip and return, video 0 grip 2
+PASS early grid, split labels, zero-depth i overlay, padding, blank layers, list, cleared descriptor, item 9 strip and return, video 1 grip 1
+PASS early grid, split labels, zero-depth i overlay, padding, blank layers, list, cleared descriptor, item 9 strip and return, video 1 grip 2
+PASS movie HUD to page 2, independent cursor, dense and thin glyphs, grip 1
+PASS movie HUD to page 2, independent cursor, dense and thin glyphs, grip 2
+
+[picture_touch]
+PASS Picture Control, native hit edges and centres, 37 simulated controls, single/flat previews, both grips, landscape and return, style 0xc187ec1c
+PASS Picture Control, native hit edges and centres, 37 simulated controls, single/flat previews, both grips, landscape and return, style 0xc187ec34
+PASS Picture Control, native hit edges and centres, 37 simulated controls, single/flat previews, both grips, landscape and return, style 0xc187ec4c
+
+[battery]
+SHA-256 OK | Z6RC / BRD3 | CRC16 DE9E OK | 16416 bytes
+0x100000: 202 pixel checks + 5 fallback checks OK
+0x330000: 202 pixel checks + 5 fallback checks OK
+PASS | ARM emulation with mock services only | No camera or loader tested
+
+[pc_detail]
+PASS continuous slider, native state, seven editor layouts, chooser, grid, landscape, page 1 grip 1 mirror False
+PASS continuous slider, native state, seven editor layouts, chooser, grid, landscape, page 1 grip 1 mirror True
+PASS continuous slider, native state, seven editor layouts, chooser, grid, landscape, page 1 grip 2 mirror False
+PASS continuous slider, native state, seven editor layouts, chooser, grid, landscape, page 1 grip 2 mirror True
+PASS continuous slider, native state, seven editor layouts, chooser, grid, landscape, page 0 grip 1 mirror False
+PASS continuous slider, native state, seven editor layouts, chooser, grid, landscape, page 0 grip 1 mirror True
+PASS continuous slider, native state, seven editor layouts, chooser, grid, landscape, page 0 grip 2 mirror False
+PASS continuous slider, native state, seven editor layouts, chooser, grid, landscape, page 0 grip 2 mirror True
+PASS continuous slider, native state, seven editor layouts, chooser, grid, landscape, page 2 grip 1 mirror False
+PASS continuous slider, native state, seven editor layouts, chooser, grid, landscape, page 2 grip 1 mirror True
+PASS continuous slider, native state, seven editor layouts, chooser, grid, landscape, page 2 grip 2 mirror False
+PASS continuous slider, native state, seven editor layouts, chooser, grid, landscape, page 2 grip 2 mirror True
+
+[pc_review27]
+PASS five native-size previews, horizontal rule, adjustment, return, page 1 grip 1
+PASS five native-size previews, horizontal rule, adjustment, return, page 1 grip 2
+PASS five native-size previews, horizontal rule, adjustment, return, page 0 grip 1
+PASS five native-size previews, horizontal rule, adjustment, return, page 0 grip 2
+PASS five native-size previews, horizontal rule, adjustment, return, page 2 grip 1
+PASS five native-size previews, horizontal rule, adjustment, return, page 2 grip 2
+
+[pc_keys]
+PASS PC dispatch, directions and repeat, OK/dials, editor, landscape, return, page 0 grip 1
+PASS PC dispatch, directions and repeat, OK/dials, editor, landscape, return, page 0 grip 2
+PASS PC dispatch, directions and repeat, OK/dials, editor, landscape, return, page 1 grip 1
+PASS PC dispatch, directions and repeat, OK/dials, editor, landscape, return, page 1 grip 2
+PASS PC dispatch, directions and repeat, OK/dials, editor, landscape, return, page 2 grip 1
+PASS PC dispatch, directions and repeat, OK/dials, editor, landscape, return, page 2 grip 2
+
+[white_balance]
+PASS upright i WB, native selector, slots 1/6/12, page 1 grip 1
+PASS upright i WB, native selector, slots 1/6/12, page 1 grip 2
+PASS upright i WB, native selector, slots 1/6/12, page 0 grip 1
+PASS upright i WB, native selector, slots 1/6/12, page 0 grip 2
+PASS upright i WB, native selector, slots 1/6/12, page 2 grip 1
+PASS upright i WB, native selector, slots 1/6/12, page 2 grip 2

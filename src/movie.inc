@@ -29,12 +29,7 @@ static const uint8_t shared_fields[] = {0,20,2,3,7,5,8,10,12,14,16,17};
  * Require several independent details outside the still-image badge.
  * Test colour variation without depending on the channel order. */
 static PART(".tail") int movie_detail(const Canvas *c,int x,int y,int w,int h){
-    unsigned hits=0;
-    for(int j=y;j<y+h;j+=3)for(int i=x;i<x+w;i+=3){
-        U p=c->src[j*W+i];
-        if(present(c,p) && (p&0x00f0f0f0u) && ++hits>=5)return 1;
-    }
-    return 0;
+    return group_samples(c,c->src+y*W+x,w,h,0x00f0f0f0u,5);
 }
 static PART(".tail") int movie_page(const Canvas *c){
     if(!movie_detail(c,603,47,113,39))return 0;
@@ -60,8 +55,7 @@ static PART(".tail") int movie_hud(const Canvas *c){
     for(unsigned i=0;i<NM+sizeof(shared_fields)+1;i++){
         const Box *b=i<NM?movie_fields+i:
             i==NM?&movie_still:fields+shared_fields[i-NM-1];
-        for(int y=b->t;y<b->b;y++)for(int x=b->l;x<b->r;x++)
-            c->dst[y*W+x]=c->blank;
+        erase_box(c,b);
     }
     int hist=histogram(c,1);
     if(!header(c,1))return 0;
@@ -72,7 +66,7 @@ static PART(".tail") int movie_hud(const Canvas *c){
     for(unsigned i=HEADER_FIELDS;i<sizeof(shared_fields)+NM;i++){
         int id=(int)i-(int)sizeof(shared_fields);
         Box a=id<0?fields[shared_fields[i]]:movie_fields[id];
-        if(id<0 && shared_fields[i]==EV_SLOT){if(hist)a.l=676;ev_scale(c,a,0);continue;}
+        if(id<0 && shared_fields[i]==EV_SLOT){if(hist)a.l=676;ev_scale(c,&a,0);continue;}
         if(id==BIAS)a.r=seam;
         if(id==ISO_BOX)a.l=seam;
         if(c->af && (id==APERTURE || id==BIAS || (a.t==416 && paired(c))))a.t=TRACK_END;
@@ -92,13 +86,13 @@ static PART(".tail") int movie_hud(const Canvas *c){
             if(bounds(&native,&peaks,0) && peaks.r>a.r)a.r=peaks.r;
         }
         if(id==POWER){
-            if(!battery(c,a))return 0;
+            if(!battery(c,&a))return 0;
             continue;
         }
         if(id==APERTURE)aperture_end=a.x+a.r-a.l;
         if(id==BIAS){ev=a;continue;}
         if(id==ISO_BOX)iso_left=-a.x-(a.r-a.l);
-        if(!blit(paint,a,0))return 0;
+        if(!blit(paint,&a,0))return 0;
     }
     if(ev.r>ev.l){
         int w=ev.r-ev.l,h=ev.b-ev.t;
@@ -106,7 +100,7 @@ static PART(".tail") int movie_hud(const Canvas *c){
             ev.x=aperture_end+(iso_left-aperture_end-w)/2;
             ev.y=654+(h<48?(48-h)/2:0);
         }else{ev.x=247;ev.y=584;}
-        if(!blit(c,ev,0))return 0;
+        if(!blit(c,&ev,0))return 0;
     }
     return 1;
 }

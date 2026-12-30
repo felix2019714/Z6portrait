@@ -42,29 +42,10 @@ static PART(".nav") int info_panel(const Canvas *c){
     for(U i=0;i<sizeof(blocks)/sizeof(*blocks);i++){
         Box a=blocks[i];
         if(i==4 && i_detail(c->src,0,190,150,90)){a.l=0;a.x=0;}
-        if(!blit(c,a,1))return 0;
+        if(!blit(c,&a,1))return 0;
     }
     if(!i_detail(c->src,0,0,240,44)){
-        if(!blit(c,(Box){240,0,720,44,0,0},1))return 0;
+        if(!blit(c,&(Box){240,0,720,44,0,0},1))return 0;
     }else if(!i_caption(c,0,0,44,0))return 0;
     return tiles(c,280) && i_caption(c,264,425,480,662);
-}
-
-/* A secondary test for a real 12-item i page. Video may lack contrasting
- * outer rules. The menu state, two rows of icons and hints must agree. */
-static PART(".nav") int native_grid(const U *s){
-    if(!menu_state())return 0;
-    note(77);
-    int mid=i_row(s,352);
-    if(!mid)mid=i_row(s,334);
-    if(!mid)mid=i_row(s,370);
-    int y=mid?mid-72:280;
-    if(y>=278 && y<=282)y=280;
-    if(!i_detail(s,60,y-60,600,56) || !i_detail(s,300,y+148,416,480-y-148))
-        return 0;
-    note(78);
-    if(!tile_content(s,y))return 0;
-    note(79);
-    if(!mid && i_columns(s,y)<2 && !i_row(s,y))return 0;
-    return y;
 }

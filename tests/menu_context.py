@@ -19,15 +19,17 @@ for video in (False,True):
     for d in (1,2):
         dev,expect,idle=device(d,video)
         enter(dev)
+        r.root_menu(dev,video)
         expected=dev.frame(d,pixels=panel)
-        expect(290+d)
+        expect(295)
         for root in (0,ALT):
             dev,expect,idle=device(d,video)
             if video:enter(dev)
             r.put32(dev,ROOT,root)
+            r.root_menu(dev,video)
             actual=dev.frame(d,pixels=panel)
             verify(expected==actual,'different pixels on same menu')
-            expect(292+d)
+            expect(295)
             for j in range(12):
                 p=menu(j,280,0x99000000,0x11000000)
                 out=dev.frame(d,pixels=p.tobytes())
@@ -39,7 +41,7 @@ for video in (False,True):
                 verify(dev.m.mem_read(r.SOURCE,r.N)==p.tobytes(),'source changed')
             dev.set_live()
             dev.frame(d,pixels=idle)
-            expect(292+d)
+            expect(295)
             dev.frame(0,False,pixels=panel)
         print('PASS i menu, 12 highlights, return, contexts null/alternate, video',video,'direction',d)
 
@@ -76,6 +78,7 @@ for token in (0,ALT):
         r.put32(dev,ROOT,token)
         def switch(m,addr,n,ctx):
             r.put32(dev,ROOT,r.gates[ROOT])
+        r.root_menu(dev,True)
         dev.m.hook_add(r.uc.UC_HOOK_CODE,switch,begin=pc,end=pc)
         dev.frame(1,False,pixels=panel)
         if pc==r.CLEAN:expect(286)

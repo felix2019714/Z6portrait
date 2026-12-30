@@ -8,6 +8,7 @@ def device(d):
     verify(dev.call(r.api[3])==1,'boot')
     dev.frame(d,pixels=movie()[0].tobytes())
     enter(dev)
+    r.root_menu(dev,True)
     r.put32(dev,0xc201e680,0)
     return dev
 def frame(dev,d,p,key):

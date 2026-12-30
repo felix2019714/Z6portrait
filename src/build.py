@@ -18,7 +18,7 @@ def build(tmp):
     run('cc','-target','thumb-freestanding-eabi','-mcpu=cortex_a9-neon','-mthumb',
         '-mfloat-abi=soft','-ffreestanding','-fno-builtin','-fno-stack-protector',
         '-fno-unwind-tables','-fno-asynchronous-unwind-tables','-fpie','-Oz',
-        '-Wall','-Werror','-c','grid.c','-o',obj)
+        '-fno-inline','-Wall','-Werror','-c','grid.c','-o',obj)
     run('ld.lld','-T','grid.ld','--no-undefined','--fatal-warnings',obj,'-o',elf)
     body=bytearray(16384)
     with elf.open('rb') as f:
@@ -28,7 +28,7 @@ def build(tmp):
         for s in image.iter_sections():
             check(s['sh_type'] not in ('SHT_REL','SHT_RELA'),'relocation')
             if not s['sh_flags']&2: continue
-            check(s.name in ('.entry','.init','.nav','.api','.guide','.state','.layout','.report','.itrace'),s.name)
+            check(s.name in ('.entry','.init','.nav','.api','.guide','.state','.layout','.report','.itrace','.touch'),s.name)
             off=s['sh_addr']
             check(off+s['sh_size']<=len(body),'overflow')
             print(s.name,hex(off),s['sh_size'])

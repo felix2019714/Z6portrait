@@ -37,17 +37,18 @@ def run():
             dev.set_live()
             standby=movie()[0] if index%2 else r.fixture()[0]
             dev.frame(d,pixels=standby.tobytes())
-            if index:expect(290+d)
+            if index:expect(295)
             else:expect(90+d)
             origin=[280,275,286][index%3]
             edge=[0xff646464,0x14000000,0xffdddddd][index%3]
             panel=menu(index,origin,edge,0x22000000,index==10)
             if index in (1,4):panel[4:36,50:90]=0xffffffff
             if index!=6:enter(dev)
+            r.root_menu(dev,index%2)
             before=panel.tobytes()
             data=dev.frame(d,pixels=before)
             view=np.rot90(np.frombuffer(data,'<u4').reshape(480,720),1 if d==1 else -1)
-            expect(290+d)
+            expect(295)
             verify(dev.m.mem_read(r.SOURCE,r.N)==before,'source changed')
             for i in range(12):
                 x,y=(i%6)*120,origin+72*(i//6)
@@ -56,7 +57,7 @@ def run():
             verify(view[382,240]==0xffeeeeee and view[665,240]==0xffeeeeee,'title or footer')
             verify(view[10,220]==0x22000000,'background')
         dev.set_live()
-        dev.frame(d,pixels=standby.tobytes());expect(290+d)
+        dev.frame(d,pixels=standby.tobytes());expect(295)
         dev.frame(0,False,pixels=panel.tobytes())
         dev.frame(d,False,args=(1,4,0),pixels=panel.tobytes())
         print('PASS i menu: all 12 selections, photo and movie, shifted/dim/alpha-only borders, title, footer, return and reader',d)
@@ -76,6 +77,7 @@ def run():
         x=120*(i%6);y=280+72*(i//6)
         q[y+2:y+72,x+2:x+120]=0
     dev.frame(1,False,pixels=q.tobytes());expect(275)
+    r.root_menu(dev)
     dev.switch=r.CLEAN
     dev.frame(1,False,pixels=p.tobytes());expect(286)
     dev.switch=None;dev.set_live()

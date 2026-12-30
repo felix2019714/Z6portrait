@@ -1,12 +1,18 @@
 /* Compact LCD overlay observed during shutter half-press. No input injection,
  * no cached full HUD, no assumptions about the actual buffer count. */
+/* Both focus groups and movie indicators use the same 3-pixel pitch.
+ * The mask accepts all nontransparent pixels for focus, RGB for video. */
+static int group_samples(const Canvas *c,const U *p,int w,int h,U mask,int need){
+    for(int y=0;y<h;y+=3)
+        for(int x=0;x<w;x+=3){
+            U v=p[y*W+x];
+            if((v&mask) && present(c,v) && !--need)return 1;
+        }
+    return 0;
+}
 static int has_group(const Canvas *c, unsigned slot){
     const Box *a=fields+slot;
-    unsigned hit=0;
-    for(int y=a->t;y<a->b;y+=3)
-        for(int x=a->l;x<a->r;x+=3)
-            if(present(c,c->src[y*W+x]) && ++hit>=8)return 1;
-    return 0;
+    return group_samples(c,c->src+a->t*W+a->l,a->r-a->l,a->b-a->t,~0u,8);
 }
 static PART(".layout") int focus_signature(const Canvas *c){
     /* Footer contains three separate exposure groups. At least one other
@@ -22,13 +28,13 @@ static PART(".layout") int focus_signature(const Canvas *c){
  * Test both channel orders. White / gray EV marks are safe to translate. */
 static inline int colored(U p){
     int r=p&255,g=(p>>8)&255,b=(p>>16)&255;
-    return r>g+55 || g>r+55 || b>g+55 || g>b+55;
+    return (U)(r-g+55)>110 || (U)(b-g+55)>110;
 }
 /* Count achromatic strokes rather than opaque pixels. A dark status
  * strip can span the gaps, and a red focus point can cross the header. */
-static PART(".tail") int strokes(const Canvas *c,Box a){
+static PART(".layout") int strokes(const Canvas *c,const Box *a){
     U hits=0,space=0;
-    for(int y=a.t+1;y<a.b;y+=3)for(int x=a.l+1;x<a.r;x+=3){
+    for(int y=a->t+1;y<a->b;y+=3)for(int x=a->l+1;x<a->r;x+=3){
         U v=c->src[y*W+x];
         if(present(c,v) && ink(v) && !colored(v))hits++;
         else space++;
@@ -36,18 +42,18 @@ static PART(".tail") int strokes(const Canvas *c,Box a){
     }
     return 0;
 }
-static KEEP int compact_header(const Canvas *c){
+static PART(".nav") int compact_header(const Canvas *c){
     /* Even if some top pixels remain, two separate icon groups indicate
        the normal HUD. Do not use a stored rotation or a previous image. */
     static const uint8_t ids[]={0,7,3,8,20,6,1,5,10};
     U n=0;
     for(U j=0;j<sizeof(ids);j++)
-        if(strokes(c,fields[ids[j]]) && ++n>=2)return 0;
+        if(strokes(c,&fields[ids[j]]) && ++n>=2)return 0;
     return 1;
 }
 static KEEP U missing_detail(const Canvas *c){
-    for(U j=17;j<=19;j++)if(!strokes(c,fields[j]))return j-14;
-    if(strokes(c,fields[2])||strokes(c,fields[4])||strokes(c,fields[15]))return 0;
+    for(U j=17;j<=19;j++)if(!strokes(c,&fields[j]))return j-14;
+    if(strokes(c,&fields[2])||strokes(c,&fields[4])||strokes(c,&fields[15]))return 0;
     return 6;
 }
 static int focus_hud(const Canvas *c){
@@ -70,7 +76,7 @@ static int focus_hud(const Canvas *c){
         for(unsigned j=0;j<sizeof(active);j++){
             unsigned id=active[j];
             Box a=fields[id];
-            if((id==12 || id==16) && !strokes(c,a))continue;
+            if((id==12 || id==16) && !strokes(c,&a))continue;
             if(id==14 && hist){a.l=676;a.y=268;}
             if(id==2){a.x=8;a.y=8;}
             if(id==4){a.t=EV_END;a.y=8;}
@@ -79,7 +85,7 @@ static int focus_hud(const Canvas *c){
                     if(id!=14 || !colored(c->src[y*W+x]))c->dst[y*W+x]=c->blank;
                 continue;
             }
-            if(id==EV_SLOT){ev_scale(c,a,1);continue;}
+            if(id==EV_SLOT){ev_scale(c,&a,1);continue;}
             if(c->af && (id>=18 || (id==17 && paired(c))))a.t=TRACK_END;
             Box detail=a;
             if(!bounds(c,&a,0))continue;
@@ -87,17 +93,17 @@ static int focus_hud(const Canvas *c){
             if((id>=17 || id==4 || id==2) && a.b-a.t==detail.b-detail.t &&
                bounds(c,&detail,1))a=detail;
             if(id==15){
-                if(!battery(c,a))return 0;
+                if(!battery(c,&a))return 0;
                 continue;
             }
             if(id==4){
                 Box left;
                 if(count_gap(c,&a,&left)){
                     left.x=a.x+(a.r-a.l)+4;
-                    if(!blit(c,left,0))return 0;
+                    if(!blit(c,&left,0))return 0;
                 }
             }
-            if(!blit(c,a,0))return 0;
+            if(!blit(c,&a,0))return 0;
         }
     }
     return 1;

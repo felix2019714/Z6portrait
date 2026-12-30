@@ -18,5 +18,5 @@ static PART(".layout") int histogram(const Canvas *c,int movie){
     a.y=(movie?594:646)-(a.b-a.t);
     for(int y=a.t;y<a.b;y++)for(int x=a.l;x<a.r;x++)
         c->dst[y*W+x]=c->blank;
-    return blit(c,a,0);
+    return blit(c,&a,0);
 }
